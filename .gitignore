@@ -1,0 +1,23 @@
+.venv/
+.python/
+.python.nupkg
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.idea/
+
+# Deployment credentials and local build artifacts
+.streamlit/secrets.toml
+.streamlit/secrets.toml.*
+secrets.toml
+secrets.toml.*
+.envrc
+*.pem
+*.key
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/

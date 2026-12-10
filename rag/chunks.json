@@ -1,0 +1,437 @@
+{
+  "stats": {
+    "document_count": 10,
+    "chunk_count": 33,
+    "average_length": 399.82,
+    "min_length": 305,
+    "max_length": 499
+  },
+  "chunks": [
+    {
+      "id": "269d3c7f3f947f35364bc8118088f975668bab4c090de49353806010a912f4d7",
+      "filename": "01_医学图像分类与分割基础.md",
+      "section_title": "任务与监督信号 / 输出与损失",
+      "start_char": 0,
+      "end_char": 460,
+      "text": "## 任务与监督信号\n\n图像分类回答一张图、一次检查或一个体数据属于什么类别。分类标签应与预测单位一致。若只有患者级诊断，把阳性诊断分配给该患者的每张切片会引入弱标签，原因是病灶可能只出现在部分切片。语义分割为每个像素或体素赋予类别，适合估计区域范围、体积和边界。实例分割还要区分同类的不同对象。用于统计细胞数量时，仅有语义类别通常不足以可靠区分相互接触的细胞。\n\n## 输出与损失\n\n设二维输入为 `[N,C,H,W]`。互斥分类输出 `[N,K]`，互斥分割输出 `[N,K,H,W]`，其中类别轴上的原始分数称为 logits。对应硬标签是 `[N]` 或 `[N,H,W]` 的整型类别索引。对位置或样本的第 $k$ 类，概率为 $p_k=\\exp(z_k)/\\sum_j\\exp(z_j)$。训练时向交叉熵传原始 logits。允许多个标签同时成立时，使用各自独立的 sigmoid 分数和同形浮点目标，不能沿类别轴用 softmax 强行竞争。标注未知与明确阴性有不同语义，应由有效性掩码或忽略索引表示。\n\n",
+      "source_links": [
+        "https://arxiv.org/abs/1505.04597",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html",
+        "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupKFold.html"
+      ]
+    },
+    {
+      "id": "a292063f65e922efcf869fd7b66e8a629905414b4aca6f55cb29657901c47eb0",
+      "filename": "01_医学图像分类与分割基础.md",
+      "section_title": "输出与损失 / 划分与评价",
+      "start_char": 396,
+      "end_char": 811,
+      "text": " 分数和同形浮点目标，不能沿类别轴用 softmax 强行竞争。标注未知与明确阴性有不同语义，应由有效性掩码或忽略索引表示。\n\n## 划分与评价\n\n先以患者为组划分训练、验证和测试集，再生成切片、裁块与增强样本。同一患者的不同眼别、时间点和重复扫描也应根据研究问题约定归组。验证集负责模型和阈值选择，测试集用于固定方案后的评价。标准化统计量从训练数据估计，并冻结到验证和测试阶段。若希望测量跨设备能力，可将指定设备或中心完整留作外部评价。在分组约束下还需要核对每个子集的病例数、阳性比例和困难病例覆盖，避免只检查图像张数。\n\n分类报告应说明分析单位、混淆矩阵和选定阈值。分割至少说明是否排除背景、空掩码如何处理、先按病例求平均还是汇总像素再计算。体积计算应使用原网格的体素间距，规则网格上 $V=n\\Delta x\\Delta y\\Delta z$，其中 $n$ 为前景体素数。仅比较像素数会把重采样造成的变化误认为解剖变化。\n\n",
+      "source_links": [
+        "https://arxiv.org/abs/1505.04597",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html",
+        "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupKFold.html"
+      ]
+    },
+    {
+      "id": "03a8147472cf18416beba071621105cbaa669e62759f3d2c6d91916b18606c49",
+      "filename": "01_医学图像分类与分割基础.md",
+      "section_title": "划分与评价 / 典型案例",
+      "start_char": 741,
+      "end_char": 1134,
+      "text": "$V=n\\Delta x\\Delta y\\Delta z$，其中 $n$ 为前景体素数。仅比较像素数会把重采样造成的变化误认为解剖变化。\n\n## 典型案例\n\n教学示例中，一个病例包含多张二维切片，任务同时要求判断是否存在目标并描出目标区域。先区分病例级标签和切片级掩码。未标注的切片不自动当作全背景，有明确空掩码的切片可作为阴性监督。若分类模型按切片预测，应在验证集选择病例级聚合规则，例如对切片分数取最大值，并评估噪声切片对假阳性的影响。分割模型另外比较小目标与大目标、边界附近与内部区域，并保存原图叠加结果。若只做病例级预测，报告中也应避免把高分归因到未经验证的具体像素。\n\n首次核对数据时可抽取阳性、明确阴性、缺少标注和图像质量较差的样本，逐张复核图像与掩码是否同一空间、病人身份是否匹配、类别顺序是否一致。将最终划分清单、标签版本和预处理参数随实验归档，便于定位性能变化的来源。",
+      "source_links": [
+        "https://arxiv.org/abs/1505.04597",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html",
+        "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupKFold.html"
+      ]
+    },
+    {
+      "id": "df66a692e68e7b2dc78f305d808753f82f3f7ea1650d495555afe907d8744915",
+      "filename": "02_图像预处理与数据增强.md",
+      "section_title": "强度、坐标和尺寸 / 图像与掩码插值",
+      "start_char": 0,
+      "end_char": 417,
+      "text": "## 强度、坐标和尺寸\n\n将图像强度处理与几何变换分开记录。标准化可用 $x'=(x-\\mu)/\\max(\\sigma,\\epsilon)$，其中均值和标准差来自训练数据，或按预先规定的逐图方案计算。强度截断的阈值应与成像模态和读取方式匹配。位深较高的灰度图直接转成八位可能丢失低对比度细节。读取层应明确存储位深、有效强度范围和输入通道顺序。体数据还应区分数组轴顺序、物理轴方向和体素间距，避免把厚层方向与平面方向当作等距。\n\n## 图像与掩码插值\n\n硬 Mask 的整数表示类别编号，类别之间没有数值距离。图像可按空间维度采用双线性或三线性插值，离散掩码通常采用最近邻或 `nearest-exact`。目标尺寸和坐标变换应由同一次几何操作确定。假设两个邻点的类别编号分别是零和二，线性插值得到的一可能恰好是另一个合法编号。仅检查结果是否属于合法编号集合，无法发现这类伪标签。适合的检查包括人工叠加、逐类像素计数及边界位置对比。\n\n",
+      "source_links": [
+        "https://docs.pytorch.org/vision/stable/transforms.html",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.functional.interpolate.html",
+        "https://arxiv.org/html/1505.04597"
+      ]
+    },
+    {
+      "id": "a00bf9ac4d9e746acb1ede8e11ca5f37eda9d2603726fc67400be33b6223896c",
+      "filename": "02_图像预处理与数据增强.md",
+      "section_title": "图像与掩码插值 / 增强策略与可复现性",
+      "start_char": 363,
+      "end_char": 805,
+      "text": "仅检查结果是否属于合法编号集合，无法发现这类伪标签。适合的检查包括人工叠加、逐类像素计数及边界位置对比。\n\n若任务明确使用概率掩码，可对每类连续概率场插值，并检查概率范围和每像素类别和。填充或无效区域要同步传播有效性，必要时仅为有效像素重新归一化。缺少标签的区域不应因插值被赋予有效分布。强度归一化、模糊和噪声等图像操作也不应套用在硬标签上。\n\n**下采样的例外。** 最近邻插值只保证硬 Mask 不产生新类别编号，不保证每个类别仍有像素。下采样的采样点可能跳过只有少数像素厚的薄层组织，导致该类完全消失。\n\n## 增强策略与可复现性\n\n随机裁剪、翻转、旋转和弹性变形使用共同采样的参数同时变换输入与标注。增强方向应符合解剖和任务语义。若类别依赖左右侧或上下方向，需要同步改写相应标签，或者不使用该变换。将亮度、对比度扰动的幅度限制在可解释范围，避免大量生成无法辨认的训练样本。验证和测试通常只应用确定性预处理。记录裁剪窗、填充宽度、插值模式和目标尺寸，使推理掩码能映射回原图。\n\n",
+      "source_links": [
+        "https://docs.pytorch.org/vision/stable/transforms.html",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.functional.interpolate.html",
+        "https://arxiv.org/html/1505.04597"
+      ]
+    },
+    {
+      "id": "4ec4f29f37e07f3391bce5509558a5390df3c52aaa6abf6de1911a0ac4e567ef",
+      "filename": "02_图像预处理与数据增强.md",
+      "section_title": "增强策略与可复现性 / 典型案例",
+      "start_char": 753,
+      "end_char": 1119,
+      "text": "验证和测试通常只应用确定性预处理。记录裁剪窗、填充宽度、插值模式和目标尺寸，使推理掩码能映射回原图。\n\n## 典型案例\n\n教学示例中，一条薄结构在原图纵向只覆盖少数像素。即使最近邻不引入新编号，缩小纵向分辨率后仍可能完全漏采。逐步比较原始标注、重采样标注和增强标注中的该类有效像素，确定最早消失的位置。可以维持原图的纵向分辨率，对横向适度调整，或以较小的原分辨率裁块训练。在有边界坐标的情况下可按坐标变换边界再栅格化。对仅用于检验的合成细线，可在图上选择不同起始行，避免只验证一个恰好通过的采样相位。\n\n训练前抽查前景裁块与随机背景裁块各自的比例。前景采样可以改善覆盖，背景仍需要出现以学习假阳性。审计记录可按样本保存增强前后各类面积和被裁出视野的情况。判断小目标损失是否合理时，要区分允许的随机裁出与预处理对同类结构的系统性删除。",
+      "source_links": [
+        "https://docs.pytorch.org/vision/stable/transforms.html",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.functional.interpolate.html",
+        "https://arxiv.org/html/1505.04597"
+      ]
+    },
+    {
+      "id": "7bf8b0a888832285bb88cfbda24fb2d34db8e82bafc9c7192f52809e53e87766",
+      "filename": "03_PyTorch张量与数据加载.md",
+      "section_title": "维度、类型和设备",
+      "start_char": 0,
+      "end_char": 400,
+      "text": "## 维度、类型和设备\n\nPyTorch 张量同时有形状、数值类型、设备与步幅。医学图像常从 `[H,W]` 或 `[H,W,C]` 读入。二维模型通常接收 `[N,C,H,W]`，三维模型常用 `[N,C,D,H,W]`。灰度图应显式添加一个通道维度。交换轴使用 `permute`，变更形状的 `reshape` 不会替代轴交换。步幅以元素为单位，索引偏移满足 $o=o_0+\\sum_i i_i s_i$。交换轴后张量可能不连续，需要连续存储的操作应先检查张量，避免依赖 `view` 在所有情况下工作。\n\n图像一般转换为浮点。互斥分割的硬标签保持 `long` 及 `[N,H,W]` 形状，多标签或软目标按相应损失的契约使用浮点。对齐输入、目标和模型所需设备，注意 `x.to(device)` 的返回值。硬标签的类型转换不能替代标签映射，原始像素值必须先按标注字典转换为训练类别索引。\n\n",
+      "source_links": [
+        "https://docs.pytorch.org/docs/2.15/data.html",
+        "https://docs.pytorch.org/tutorials/beginner/basics/data_tutorial.html",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html"
+      ]
+    },
+    {
+      "id": "e0681c6c8f08d3fe22909176d5c99c41f34c98e8884338bae4ee00dd92392760",
+      "filename": "03_PyTorch张量与数据加载.md",
+      "section_title": "维度、类型和设备 / 数据集、批处理与 Windows",
+      "start_char": 320,
+      "end_char": 754,
+      "text": "对齐输入、目标和模型所需设备，注意 `x.to(device)` 的返回值。硬标签的类型转换不能替代标签映射，原始像素值必须先按标注字典转换为训练类别索引。\n\n## 数据集、批处理与 Windows\n\n地图式 `Dataset` 通过索引返回单个样本。实现 `__getitem__` 时可同时返回图像、掩码、病例标识及恢复坐标所需的元数据。图像和掩码路径应按明确标识配对，不能依赖两个目录各自的排序恰好一致。默认 `DataLoader` 批处理通常会堆叠相同形状的张量，变量尺寸应采用自定义整理函数、填充和有效性掩码，或者预先选择相同尺寸的裁块。填充区域若进入损失和评价，会让背景分数虚高。\n\n在 Windows 上调试读取错误时先设 `num_workers=0`，从主进程看完整异常。确认单进程可用后再调高工作进程数。多进程启动依赖可序列化的定义，把数据集和自定义整理函数定义在模块顶层，并用主入口保护构建和运行代码。固定种子时还应处理工作进程内用到的随机库。",
+      "source_links": [
+        "https://docs.pytorch.org/docs/2.15/data.html",
+        "https://docs.pytorch.org/tutorials/beginner/basics/data_tutorial.html",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html"
+      ]
+    },
+    {
+      "id": "88f6abdd173493fb43e272a4b8b6eb30e2b25bf98efb99ccfa10dedadc38c5e3",
+      "filename": "03_PyTorch张量与数据加载.md",
+      "section_title": "数据集、批处理与 Windows / 典型案例",
+      "start_char": 683,
+      "end_char": 1005,
+      "text": "多进程启动依赖可序列化的定义，把数据集和自定义整理函数定义在模块顶层，并用主入口保护构建和运行代码。固定种子时还应处理工作进程内用到的随机库。仅设置一个随机种子不能保证跨设备、跨版本获得逐位相同结果。\n\n## 典型案例\n\n教学示例中，灰度训练样本为 `[1,256,384]`，硬掩码为 `[256,384]`。批量大小四时，模型输入应为 `[4,1,256,384]`，目标为 `[4,256,384]`，类别轴由模型输出提供。若误将掩码保留为 `[4,1,256,384]`，应只移除已知长度为一的通道轴。裸用 `squeeze()` 会在最后一个批次仅有一张图时连批次维一起删除。\n\n先逐个检查少量样本，再验证一个完整批次及最后一个批次。",
+      "source_links": [
+        "https://docs.pytorch.org/docs/2.15/data.html",
+        "https://docs.pytorch.org/tutorials/beginner/basics/data_tutorial.html",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html"
+      ]
+    },
+    {
+      "id": "070ab225a59904be10b743aad4b029d8658fba1486dc7956cf309ecad50c662e",
+      "filename": "03_PyTorch张量与数据加载.md",
+      "section_title": "典型案例 / 批处理性能核查",
+      "start_char": 938,
+      "end_char": 1251,
+      "text": "裸用 `squeeze()` 会在最后一个批次仅有一张图时连批次维一起删除。\n\n先逐个检查少量样本，再验证一个完整批次及最后一个批次。记录输入和目标的类型、范围、类别计数以及病例标识，确认增强后图像与标注仍对齐。训练载入器可打乱采样顺序，验证载入器一般保持可追溯顺序。三个数据子集的隔离应由划分清单保证，而非依赖载入器的随机参数。\n\n## 批处理性能核查\n\n数据读取加速之前，先测量单批读取和前向时间，判断瓶颈来自存储解码、增强还是计算。增加工作进程可能占用更多内存，也可能因磁盘争用降低吞吐。逐项改变参数并核对样本数、标识和类别分布。若去掉最后一个不完整批次，需要说明所丢样本是否改变评价覆盖，验证与测试通常应保留这些样本。",
+      "source_links": [
+        "https://docs.pytorch.org/docs/2.15/data.html",
+        "https://docs.pytorch.org/tutorials/beginner/basics/data_tutorial.html",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html"
+      ]
+    },
+    {
+      "id": "e78deacf0c5cb538ce4f00f9c93a64683a2d74c597f2110be47810b930bc2ad6",
+      "filename": "04_U-Net网络架构与原理.md",
+      "section_title": "收缩路径与扩张路径 / 尺寸对齐与实现差异",
+      "start_char": 0,
+      "end_char": 446,
+      "text": "## 收缩路径与扩张路径\n\nU-Net 将全局上下文和高分辨率定位信息结合起来。收缩路径通过卷积提取特征，通过池化降低空间尺寸，并在更深层扩大通道容量。扩张路径逐级上采样，将粗尺度特征与同一空间尺度的编码特征沿通道轴拼接，然后用卷积融合。跳跃连接提供边缘和细粒度纹理，使解码器能利用下采样前的细节。末端通常用 $1\\times1$ 卷积把每个位置的特征映射到类别 logits。因为算子不依赖固定形状的全连接层，输入可以有不同空间尺寸，但仍受各尺度对齐和显存限制。\n\n## 尺寸对齐与实现差异\n\n原论文使用无填充卷积，编码分支的特征图在与解码分支拼接前需要裁剪，输出有效区域小于输入。现代实现常用带填充的卷积，在满足尺度对齐条件时可以输出与输入同尺寸的掩码。对一维轴，卷积输出长度为 $\\lfloor(L+2p-d(k-1)-1)/s+1\\rfloor$，其中 $k,s,p,d$ 分别是卷积核大小、步长、填充与膨胀率。逐级池化会对奇数长度取整，单纯将最深层反复放大两倍不保证恢复原尺寸。\n\n",
+      "source_links": [
+        "https://arxiv.org/html/1505.04597",
+        "https://lmb.informatik.uni-freiburg.de/people/ronneber/u-net/"
+      ]
+    },
+    {
+      "id": "5b787f7d0cbe6a456cdc15718f407a259aedb11031c0692230c29d724436a434",
+      "filename": "04_U-Net网络架构与原理.md",
+      "section_title": "尺寸对齐与实现差异 / 训练与边界细节",
+      "start_char": 381,
+      "end_char": 771,
+      "text": "$k,s,p,d$ 分别是卷积核大小、步长、填充与膨胀率。逐级池化会对奇数长度取整，单纯将最深层反复放大两倍不保证恢复原尺寸。\n\n实现可选择预处理时填充到总下采样倍率的倍数，推理后移除填充，或在解码时明确将特征上采样到跳跃张量的目标尺寸。裁剪、填充的基准和左右偏移应固定。接受尺寸相同即假定坐标吻合会掩盖一像素偏移，尤其容易影响靠近边界的小区域。可以用带明显角标的合成图和细线掩码对应检查。\n\n## 训练与边界细节\n\n原论文采用数据增强，并给相互接触细胞之间的狭窄背景区域较高的权重。现代实验应先建立可解释的交叉熵或二元损失基线，再按失衡与边界需求比较组合损失。像素监督要求输出区域与标签裁剪范围严格一致。对于输入分辨率已经不足的薄层，提高解码通道数无法恢复采样前丢失的标签。保持目标轴的分辨率、合理设置下采样层数，并有针对性地检查各尺度特征，通常比单纯增加深度更有诊断价值。\n\n",
+      "source_links": [
+        "https://arxiv.org/html/1505.04597",
+        "https://lmb.informatik.uni-freiburg.de/people/ronneber/u-net/"
+      ]
+    },
+    {
+      "id": "772a58cf1b2db780089e823af77f2afca38e0a6f609736c0d8b35cd9a17faa32",
+      "filename": "04_U-Net网络架构与原理.md",
+      "section_title": "训练与边界细节 / 典型案例",
+      "start_char": 719,
+      "end_char": 1041,
+      "text": "保持目标轴的分辨率、合理设置下采样层数，并有针对性地检查各尺度特征，通常比单纯增加深度更有诊断价值。\n\n## 典型案例\n\n假设四次二倍下采样的输入宽度为二百五十五，按逐级向下取整依次得到一百二十七、六十三、三十一和十五。恢复到首个跳跃分辨率时，十五乘二只有三十，与三十一不一致。可在输入右侧填充一列至二百五十六，再把输出裁回原范围，并在训练中排除填充目标。也可在每层指定跳跃特征的尺寸作为上采样目标。两种做法应分别确认空间对齐、边缘伪影和输出坐标。\n\n若显存有限需滑窗推理，可预留窗口重叠，并对连续 logits 或概率做融合后再解码。图像边缘的填充策略和窗间接缝应单独可视化。任务若要求薄组织连贯性，除了区域重叠，还应检查断裂位置和边界距离。",
+      "source_links": [
+        "https://arxiv.org/html/1505.04597",
+        "https://lmb.informatik.uni-freiburg.de/people/ronneber/u-net/"
+      ]
+    },
+    {
+      "id": "cfc522f3a1a9b07a792e4513cf4d81750c39113d99fd50ed9da4531d77498aee",
+      "filename": "05_CNN与ResNet图像分类.md",
+      "section_title": "卷积分类器的特征提取 / 残差块和迁移学习",
+      "start_char": 0,
+      "end_char": 417,
+      "text": "## 卷积分类器的特征提取\n\n卷积层通过局部感受野和权重共享提取纹理、边缘与形状。网络越深，后续特征通常结合更大范围的信息。池化或步长卷积可以降低特征图分辨率和计算量，但早期连续下采样也可能抹去小信号。一个常见的分类路径是在卷积骨干末端做全局平均池化，再用线性层产生类别 logits。对第 $c$ 个特征通道，池化结果为 $g_c=\\frac{1}{HW}\\sum_{h,w}x_{c,h,w}$。该聚合会弱化很小区域的贡献，因此需要根据目标大小决定输入尺度或裁剪策略。\n\n## 残差块和迁移学习\n\nResNet 用残差分支学习 $F(x)$，基本形式为 $y=F(x)+x$。当形状或步长变化时，可用投影 $W_s x$ 对齐后再相加。恒等路径使输入信息与梯度能经更短的路径传递，有助于较深网络的优化。典型残差块在相加前保证空间和通道兼容。其相加和 U-Net 常见的沿通道拼接是不同操作，不能只凭两者都有跨层连接就交换写法。\n\n",
+      "source_links": [
+        "https://arxiv.org/abs/1512.03385",
+        "https://docs.pytorch.org/tutorials/beginner/transfer_learning_tutorial.html"
+      ]
+    },
+    {
+      "id": "b726112721410c64115dff794bbb87ca1d2ad6f4e2eb5fe9ace92626d18729ef",
+      "filename": "05_CNN与ResNet图像分类.md",
+      "section_title": "残差块和迁移学习 / 分类目标与评估",
+      "start_char": 353,
+      "end_char": 765,
+      "text": "典型残差块在相加前保证空间和通道兼容。其相加和 U-Net 常见的沿通道拼接是不同操作，不能只凭两者都有跨层连接就交换写法。\n\n使用预训练骨干时，先根据目标类别数替换分类头。常见策略是冻结骨干训练新头，或在初始化后用更小学习率微调骨干。医学图像的强度分布和纹理与自然图像不同，要在独立验证集比较迁移收益。灰度输入可复制为三通道以保留原首层形状，也可调整首层并有计划地初始化。单纯替换首层会改变预训练权重的使用方式，应记录输入通道处理和归一化参数。冻结权重也应检查批归一化统计量是否仍在训练模式更新。\n\n## 分类目标与评估\n\n互斥类别用交叉熵接收原始分数与类别索引，诊断项可共存时常用逐类二元损失和各自阈值。类别失衡可用采样或损失权重管理，评估集应按实际评价目的保留数据分布。不要将同一患者不同切片分散到多个集合。定义患者级分数时，可以对切片做最大值、均值或经过验证的聚合规则，并说明每种聚合如何影响偶发高分和局灶目标。\n\n",
+      "source_links": [
+        "https://arxiv.org/abs/1512.03385",
+        "https://docs.pytorch.org/tutorials/beginner/transfer_learning_tutorial.html"
+      ]
+    },
+    {
+      "id": "30365411dd73896f334e70cf4b69b6e0224783616f6721b86b4ab83c30f433c8",
+      "filename": "05_CNN与ResNet图像分类.md",
+      "section_title": "分类目标与评估 / 典型案例",
+      "start_char": 691,
+      "end_char": 1045,
+      "text": "不要将同一患者不同切片分散到多个集合。定义患者级分数时，可以对切片做最大值、均值或经过验证的聚合规则，并说明每种聚合如何影响偶发高分和局灶目标。\n\n## 典型案例\n\n教学示例中，灰度图像分类模型在验证集总准确率较高，但稀有类别召回低。先按病例汇总混淆矩阵，再逐类审查漏检是否集中在目标过小、伪影明显或设备不同的样本。检查输入是否经过与训练一致的强度处理，避免把通道顺序或归一化问题误判为骨干能力不足。若改用加权损失，保持数据划分和评价单位一致，并在验证集比较少数类召回、精确率及正常样本误报。\n\n预训练实验可用相同病例划分对照三种配置，即随机初始化、冻结骨干和端到端微调。记录模型权重来源、输入尺寸、分类头输出维度、训练模式和阈值。热图适合做定性审查，对分类热图的局部高响应应结合边界或实例标注验证后再解释。",
+      "source_links": [
+        "https://arxiv.org/abs/1512.03385",
+        "https://docs.pytorch.org/tutorials/beginner/transfer_learning_tutorial.html"
+      ]
+    },
+    {
+      "id": "feb72ac414ce0ac4b1bfd8df11069a4b8d55abd5919ee44952d9b503337846a6",
+      "filename": "06_损失函数与梯度计算.md",
+      "section_title": "交叉熵与概率标签",
+      "start_char": 0,
+      "end_char": 499,
+      "text": "## 交叉熵与概率标签\n\n互斥类别的交叉熵可写成 $L=-\\sum_c q_c\\log p_c$，其中 $p$ 是 logits 的 softmax，$q$ 为目标分布。PyTorch 的 `CrossEntropyLoss` 接受两类目标。硬标签为不含类别轴的 `torch.long` 索引张量。软标签为与 logits 同形的浮点张量，每项位于零到一且沿类别轴求和为一。框架不会严格检查概率约束，开发者需要自行验证。掩码中的整数类别编号不能通过简单转成浮点来充当概率标签。对于软标签的无效位置，可使用逐位置损失和显式有效性掩码。内置 `ignore_index` 只适用于类别索引。\n\n二分类或多标签可用 `BCEWithLogitsLoss`。该函数接收未经过 sigmoid 的 logits，并在内部结合 sigmoid 和二元交叉熵以提高数值稳定性。目标同形、浮点并在零到一之间，多标签各通道不要求总和为一。分割可加入 soft Dice，常用一种形式为 $1-(2\\sum_i p_i y_i+\\epsilon)/(\\sum_i p_i+\\sum_i y_i+\\epsilon)$。",
+      "source_links": [
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.BCEWithLogitsLoss.html",
+        "https://docs.pytorch.org/docs/2.15/notes/autograd.html",
+        "https://arxiv.org/abs/1707.03237"
+      ]
+    },
+    {
+      "id": "73b4d781a7af9795b82280d9f87bb3e51d2faf09c2b1b8250250af4d99048c8c",
+      "filename": "06_损失函数与梯度计算.md",
+      "section_title": "交叉熵与概率标签 / 计算图与参数更新",
+      "start_char": 434,
+      "end_char": 752,
+      "text": " $1-(2\\sum_i p_i y_i+\\epsilon)/(\\sum_i p_i+\\sum_i y_i+\\epsilon)$。求和范围、平滑量、类别权重和无前景处理都会改变目标，应明确记录。\n\n## 计算图与参数更新\n\n自动微分沿前向阶段记录的计算图执行反向传播。训练循环通常先调用 `optimizer.zero_grad()`，再做前向、计算标量损失、`loss.backward()` 和 `optimizer.step()`。使用梯度累积时有意延后清零和更新，并按累积设计缩放损失。概率张量上做 `argmax` 或硬阈值通常切断可用训练梯度。这些操作适合生成评估标签。可导损失应基于原始 logits 或连续概率计算。\n\n",
+      "source_links": [
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.BCEWithLogitsLoss.html",
+        "https://docs.pytorch.org/docs/2.15/notes/autograd.html",
+        "https://arxiv.org/abs/1707.03237"
+      ]
+    },
+    {
+      "id": "b196ad331f9b461c220038f2c685c8d121e1acc9b2d07cc5187959b6bad0feef",
+      "filename": "06_损失函数与梯度计算.md",
+      "section_title": "计算图与参数更新 / 典型案例",
+      "start_char": 681,
+      "end_char": 1057,
+      "text": "概率张量上做 `argmax` 或硬阈值通常切断可用训练梯度。这些操作适合生成评估标签。可导损失应基于原始 logits 或连续概率计算。\n\n调用 `loss.item()` 会取得 Python 数值用于记录，不能再用它做反传。对该数值重新构造需要梯度的张量也无法恢复它与模型之间的旧计算图。检查 `loss.requires_grad` 和 `loss.grad_fn`，再看参与优化的参数在反传后是否有有限梯度。部分参数有梯度并不能证明每个预期分支都参与了前向，冻结参数或当轮未用分支也可能合理地没有梯度。\n\n## 典型案例\n\n若分割训练在计算预测类别图后报错，先确认是否把取最大值后的整数掩码传给损失。以 `[N,K,H,W]` 的原始 logits 对照目标类型，硬标签用 `[N,H,W]`，合法软标签仍保留类别轴。将取最大值移到评估路径。",
+      "source_links": [
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.BCEWithLogitsLoss.html",
+        "https://docs.pytorch.org/docs/2.15/notes/autograd.html",
+        "https://arxiv.org/abs/1707.03237"
+      ]
+    },
+    {
+      "id": "c6fe47cecd44289044debb413f21307768e62286ff3248f61f9ee5ae1ff5f31c",
+      "filename": "06_损失函数与梯度计算.md",
+      "section_title": "典型案例 / 损失归约与对照验证",
+      "start_char": 986,
+      "end_char": 1323,
+      "text": "以 `[N,K,H,W]` 的原始 logits 对照目标类型，硬标签用 `[N,H,W]`，合法软标签仍保留类别轴。将取最大值移到评估路径。用合成小批量验证一次前向和反向，并在优化器更新前后比对至少一个预期训练参数。若梯度全零或非有限，检查输入除零、非有限值、类别掩码全无效及混合精度范围。对所有位置无效的批次，可跳过更新并统计发生次数，避免分母为零或让异常批次静默影响实验。\n\n## 损失归约与对照验证\n\n写自定义损失时，说明是先对每病例求均值再合并，还是将整个批次的有效像素一起归约。前者为病例赋予较均衡的权重，后者会使有效像素更多的病例对更新贡献更大。可用相同预测和标签对照官方损失，然后加入全背景、全忽略和极端概率的合成样本，检查输出有限性及与预期一致的梯度方向。",
+      "source_links": [
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.BCEWithLogitsLoss.html",
+        "https://docs.pytorch.org/docs/2.15/notes/autograd.html",
+        "https://arxiv.org/abs/1707.03237"
+      ]
+    },
+    {
+      "id": "68a35e9f9603f89cf47315277fe180361f0282eb2c290f49bfd721a520b34dde",
+      "filename": "07_模型推理与输出.md",
+      "section_title": "加载与推理模式 / 从 logits 到结果",
+      "start_char": 0,
+      "end_char": 487,
+      "text": "## 加载与推理模式\n\n推理应复用训练时的模型结构、输入通道、类别索引、预处理和检查点。加载权重时显式选定设备，对来源可信且保存为参数字典的检查点可使用 `weights_only=True`。若键名或形状不匹配，先检查架构、分类头和保存方式。直接使用宽松加载后继续推理，可能让未加载的层保留随机权重。加载后执行 `model.eval()`，再在 `torch.inference_mode()` 中前向。前者改变 Dropout 和 BatchNorm 等模块的行为，后者关闭用于反传的记录并减少推理开销。两者承担不同职责。权重、模型和输入设备应一致。\n\n## 从 logits 到结果\n\n互斥分类可以先沿类别轴计算 softmax 再显示分数。只需要预测类别时，$\\arg\\max_k z_k$ 与该轴上 softmax 概率的最大值位置一致。多标签或单 logit 二分类使用 $p=1/(1+e^{-z})$，阈值由验证集结合误报和漏报需求确定。默认零点五只是一种决策规则。即使分数满足概率的形式，数值也未必校准。背景、未知和阳性输出的含义必须与训练标签映射一致。",
+      "source_links": [
+        "https://docs.pytorch.org/tutorials/beginner/basics/saveloadrun_tutorial.html",
+        "https://docs.pytorch.org/docs/2.15/notes/autograd.html",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.functional.interpolate.html"
+      ]
+    },
+    {
+      "id": "c85923ee82a3458920698b79a2aab1b96312713bc3f8114e01fd40e1c7e05d66",
+      "filename": "07_模型推理与输出.md",
+      "section_title": "从 logits 到结果 / 坐标恢复与存档",
+      "start_char": 428,
+      "end_char": 741,
+      "text": "默认零点五只是一种决策规则。即使分数满足概率的形式，数值也未必校准。背景、未知和阳性输出的含义必须与训练标签映射一致。分割同样沿类别轴取最大值或对独立前景通道阈值化，输出后的整数类别图适合存盘与评估。\n\n## 坐标恢复与存档\n\n预处理如果做过裁剪、重采样或填充，推理应保留对应元数据。恢复时先按预处理逆序撤销填充和裁剪，在明确坐标约定下重采样到原网格。连续 logits 或概率可以先做插值再解码，整数掩码需用最近邻，并确认类别编号未变化。保存前记录类别映射、原始尺寸、物理间距、方向和裁剪位置。图像中未覆盖的位置需要明确区分背景与未知。仅保存着色叠加图容易丢失原始类别编码，建议另存无损的类别掩码，将颜色图用于人工核查。\n\n",
+      "source_links": [
+        "https://docs.pytorch.org/tutorials/beginner/basics/saveloadrun_tutorial.html",
+        "https://docs.pytorch.org/docs/2.15/notes/autograd.html",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.functional.interpolate.html"
+      ]
+    },
+    {
+      "id": "4a0aff4b10567e4559b2d2c8b03116a3e4598690f4bf00603d312ad6ce25418d",
+      "filename": "07_模型推理与输出.md",
+      "section_title": "坐标恢复与存档 / 典型案例",
+      "start_char": 676,
+      "end_char": 1094,
+      "text": "图像中未覆盖的位置需要明确区分背景与未知。仅保存着色叠加图容易丢失原始类别编码，建议另存无损的类别掩码，将颜色图用于人工核查。\n\n## 典型案例\n\n教学示例中，一个模型需要处理高分辨率扫描，但训练采用固定尺寸裁块。推理可对重叠窗口进行预测，在各窗口的有效覆盖内累积连续输出。若窗口 $j$ 的权重为 $w_j$，融合分数为 $z=\\sum_j w_j z_j/\\sum_j w_j$。累计时核对覆盖权重分母，避免在未覆盖点除零。融合后统一做阈值或取最大类别，检查窗间接缝、原图四角以及恢复后的标签与像素的一致性。可先用规则网格和人工构造的分数图测试位置恢复。\n\n比较速度应区分权重装载、预处理、前向、后处理和导出。若运行于异步设备，计时包含相应同步或使用设备事件，并记录批量大小和输入尺寸。实际产物可按病例保存预测、阈值、模型版本和质量检查结果。跨设备部署前还应检查同一输入的结果差异是否在允许范围内，并用独立样本复查概率阈值的适用性。",
+      "source_links": [
+        "https://docs.pytorch.org/tutorials/beginner/basics/saveloadrun_tutorial.html",
+        "https://docs.pytorch.org/docs/2.15/notes/autograd.html",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.functional.interpolate.html"
+      ]
+    },
+    {
+      "id": "692d78521978b880c85d7eda76d427dde13ee5f5e96d4838e47c4ca073727efb",
+      "filename": "08_Dice_IoU及分类评价指标.md",
+      "section_title": "区域重叠与聚合口径",
+      "start_char": 0,
+      "end_char": 452,
+      "text": "## 区域重叠与聚合口径\n\n令预测前景为 $P$，参考前景为 $G$，定义 $\\mathrm{Dice}=2|P\\cap G|/(|P|+|G|)$，$\\mathrm{IoU}=|P\\cap G|/|P\\cup G|$。分母有效时，对同一组二值集合有 $\\mathrm{Dice}=2\\mathrm{IoU}/(1+\\mathrm{IoU})$。先跨病例或类别分别平均后，这个换算一般不再成立。像素级二分类的前景 Dice 与同一混淆计数定义下的前景 F1 等价。训练中基于概率的 soft Dice 则有不同输入和计算目的，应与离散评价明确区分。\n\n多类别指标应列出逐类表现和平均方式。宏平均将参与计算的类别等权，微平均先合并相应混淆计数，容易被像素多的类别主导。按病例计算后平均与将全部像素一次汇总也不同。报告要注明背景是否参加、空掩码怎样处理、未知区域是否排除。当预测和参考均为空，公式分母为零，可以约定跳过或记为一，但需要报告约定和样本数。一方非空且不重叠时得分为零，可另行报告假阳性病例数。\n\n",
+      "source_links": [
+        "https://scikit-learn.org/stable/modules/model_evaluation.html",
+        "https://arxiv.org/abs/1606.04797",
+        "https://arxiv.org/abs/1707.03237"
+      ]
+    },
+    {
+      "id": "474a8a1113f2c81bc263a0b882f434afab111620d58ae181765f5e39b6c6f42f",
+      "filename": "08_Dice_IoU及分类评价指标.md",
+      "section_title": "区域重叠与聚合口径 / 分类评价与阈值 / 典型案例",
+      "start_char": 384,
+      "end_char": 883,
+      "text": "当预测和参考均为空，公式分母为零，可以约定跳过或记为一，但需要报告约定和样本数。一方非空且不重叠时得分为零，可另行报告假阳性病例数。\n\n## 分类评价与阈值\n\n精确率 $=TP/(TP+FP)$，召回率或敏感度 $=TP/(TP+FN)$，特异度 $=TN/(TN+FP)$，准确率 $=(TP+TN)/(TP+TN+FP+FN)$。精确率回答预测为阳性的样本有多少正确，召回率回答真实阳性中有多少被识别。分母为零时应公开处理策略。类别失衡时，准确率可能掩盖少数类漏检。结合阈值下的混淆矩阵与连续分数上的 ROC-AUC、平均精确率等指标，说明类别先验和分析单位。平均精确率对召回增量加权，不能默认等同于梯形积分计算的 PR 曲线面积。\n\n## 典型案例\n\n以下数字只用于手算验证。某张图的目标掩码包含十个前景像素，预测包含八个，共有六个像素重叠，则 Dice 为十二除以十八，IoU 为六除以十二。如果把完全缺失的小结构与大结构合成一个前景，大结构的高重叠可能掩盖薄层完全漏检。报告逐类 Dice 与 IoU，再按层补充绝对边界误差、厚度误差和有效区域覆盖。报告物理距离前核对轴向间距和原始坐标。",
+      "source_links": [
+        "https://scikit-learn.org/stable/modules/model_evaluation.html",
+        "https://arxiv.org/abs/1606.04797",
+        "https://arxiv.org/abs/1707.03237"
+      ]
+    },
+    {
+      "id": "c8021d1308af166f17207837d1690b9b7411f73c8adcbd0f60e88fcc2779faf2",
+      "filename": "08_Dice_IoU及分类评价指标.md",
+      "section_title": "典型案例 / 区域重叠与边界距离",
+      "start_char": 824,
+      "end_char": 1177,
+      "text": "报告逐类 Dice 与 IoU，再按层补充绝对边界误差、厚度误差和有效区域覆盖。报告物理距离前核对轴向间距和原始坐标。\n\n分类评价时可构造一张小混淆矩阵，手算阳性和阴性病例数并对照脚本。选择阈值必须在验证集完成，异常病例分析应同时看漏检和误报。若同一患者贡献多张图，估计区间时宜以患者为重采样单位，避免把高度相关的图当作独立观察。最终结果应同时附上样本数、类别支持度、评价单位和空类规则，便于解释同一模型在不同数据上的差异。\n\n## 区域重叠与边界距离\n\n相同重叠得分可能来自不同的错误形态，例如整体轻微偏移与局部完全断裂。可补充边界平均距离或边界距离的高分位数，并注明是否双向计算、采用何种物理单位以及缺失边界如何计入。对于薄组织，应同时查看原分辨率叠加图和误差分布，避免少量极端病例在总体均值中被稀释。",
+      "source_links": [
+        "https://scikit-learn.org/stable/modules/model_evaluation.html",
+        "https://arxiv.org/abs/1606.04797",
+        "https://arxiv.org/abs/1707.03237"
+      ]
+    },
+    {
+      "id": "8d312de658a3e158733f66bf8b5ed927ae28f6732b8e3fe8ea73f206b5e0adeb",
+      "filename": "09_OCT图像标注与薄层组织分割.md",
+      "section_title": "标注对象及质量规则 / OCT 薄层边界重合与 Class 2 缺失",
+      "start_char": 0,
+      "end_char": 404,
+      "text": "## 标注对象及质量规则\n\nOCT 体扫描通常包含多张结构相关的 B 扫描。视网膜层任务可将标注表示为各列的边界位置，或表示为相邻边界围成的区域掩码。定义类别之前应确认项目标注手册、层名、编号以及包含和排除规则。还需约定边界像素归属、遮挡和低信号区处理、缺失标注含义及原始方向。以向下为正的轴向坐标为例，可将相邻边界之间的区域定义为 $b_{k}(x)\\le y<b_{k+1}(x)$。半开区间有助于避免两层共享同一个像素。使用某个旧数据集时要从原始手册核实编号和单位，不能把论文的类别体系直接当成项目定义。\n\n## OCT 薄层边界重合与 Class 2 缺失\n\n对照原始 B 扫描、TXT 中取整前的边界和各阶段的 Mask。确认坐标单位、轴向方向，以及 Class 2 对应哪两条边界。编号必须以项目标注手册为准。即使有六条边界，也不能据此推断 Class 2 的解剖含义。逐列区分以下三种情形。\n\n",
+      "source_links": [
+        "https://arxiv.org/abs/1803.05120",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.functional.interpolate.html"
+      ]
+    },
+    {
+      "id": "be2ea30acbcb0464ab55e70eb199d183cfd803b02c9ce40d6b268bb81666cd58",
+      "filename": "09_OCT图像标注与薄层组织分割.md",
+      "section_title": "OCT 薄层边界重合与 Class 2 缺失",
+      "start_char": 347,
+      "end_char": 724,
+      "text": "编号必须以项目标注手册为准。即使有六条边界，也不能据此推断 Class 2 的解剖含义。逐列区分以下三种情形。\n\n- **真实零厚度**：原始 B 扫描及标注规范支持边界贴合时，保留该列零厚度及对应空区域。低信号或遮挡导致无法判断时，按规范标记未知，不直接算作零厚度或明确背景。\n- **标注错误**：如果原图仍可辨认两条边界，而 TXT 误使边界重合，或存在曲线错序、漏点等问题，应回到原始标注复核并修正，不能凭生成的掩码猜测边界位置。\n- **栅格化或重采样丢失**：原始连续边界间距大于零，但取整、栅格化或最近邻下采样后成为零像素。优先保留轴向分辨率，或变换连续坐标后在合适网格重新栅格化，再核对原图与面积。目标网格太粗时仍可能得到零像素。\n\n不要未经确认强制补一个像素。补像素会改变标签与厚度，不能从类别不平衡或边界不交叉直接推出必须补像素。\n\n",
+      "source_links": [
+        "https://arxiv.org/abs/1803.05120",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.functional.interpolate.html"
+      ]
+    },
+    {
+      "id": "285f0af4a82d8bf154ad2071112fcbbe51049b90c090c26d787e0e90106ab01a",
+      "filename": "09_OCT图像标注与薄层组织分割.md",
+      "section_title": "OCT 薄层边界重合与 Class 2 缺失 / 薄层缺失的排查顺序",
+      "start_char": 672,
+      "end_char": 1103,
+      "text": "不要未经确认强制补一个像素。补像素会改变标签与厚度，不能从类别不平衡或边界不交叉直接推出必须补像素。\n\n## 薄层缺失的排查顺序\n\n在原标注、导出、重采样、增强和网络输出各阶段叠加检查。首先区分真实不可见、被标为未知、成功标注但量化成零像素及模型漏检。硬掩码应采用最近邻重采样，但它也可能跳过只有少数像素宽度的区域。可保留原轴向分辨率，或者从边界坐标变换后重新栅格化。确保左右翻转、空间裁剪和填充同时作用在图像、标注与有效性掩码。按扫描统计各层的有效列、像素面积和相邻边界间距，定位哪一步最先造成面积骤减。\n\n如果数据无误而预测仍常缺层，检查深层下采样比例、类别比例、少数类梯度、模型概率图与后处理阈值。过强的平滑或保留最大连通域也可能删掉真实结构。可以比较保留高分辨率的基线、带类别权重的损失和边界监督。对适用的区域可用非负厚度的累和构造有序边界，或采用带顺序约束的图搜索。应尊重定义中允许贴合、不可见或拓扑异常的情况，避免从强制顺序推出每层必须始终存在。\n\n",
+      "source_links": [
+        "https://arxiv.org/abs/1803.05120",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.functional.interpolate.html"
+      ]
+    },
+    {
+      "id": "05078dc8fae994ad062904d83ffd15c996f95447409e6b0a3e1f7a902e628eef",
+      "filename": "09_OCT图像标注与薄层组织分割.md",
+      "section_title": "薄层缺失的排查顺序 / 典型案例",
+      "start_char": 1025,
+      "end_char": 1455,
+      "text": "对适用的区域可用非负厚度的累和构造有序边界，或采用带顺序约束的图搜索。应尊重定义中允许贴合、不可见或拓扑异常的情况，避免从强制顺序推出每层必须始终存在。\n\n## 典型案例\n\n教学假设中，原图有一段约两像素厚的区域，纵向缩小后若干列完全消失。先比较原掩码、输入空间掩码和最终预测。如果预处理后的掩码已无前景，调整分辨率和栅格化比增加损失权重更直接。若输入掩码仍有完整薄层，检查连续分数及解码结果，辨别模型分数偏低与后处理误删。病例划分要尽量将同一受试者的相邻切片保留在同一子集。\n\n在两条边界均有参考的列上，厚度可按 $t(x)=[b_{k+1}(x)-b_k(x)]\\Delta y$ 换算，其中 $\\Delta y$ 是对应原网格的轴向每像素间距。可分别报告边界平均绝对误差、厚度偏差和参与评价的有效列比例。预测缺失的列若直接丢弃，会使误差统计只剩较易样本，需明确记录缺失情况。本文使用通用符号和教学场景，旧项目的类别、标注约定和实验结果须由其原始记录提供。",
+      "source_links": [
+        "https://arxiv.org/abs/1803.05120",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.functional.interpolate.html"
+      ]
+    },
+    {
+      "id": "e24943fc7efe8395e27ba3de43216d9c3b0d9c69714e6d24b9869563a0b3bea5",
+      "filename": "10_深度学习常见代码错误及故障排查.md",
+      "section_title": "用最小样本分离故障 / 梯度缺失、无效与未更新",
+      "start_char": 0,
+      "end_char": 467,
+      "text": "## 用最小样本分离故障\n\n先用单个可追踪样本和一个批次走通读取、模型前向、损失、反传及参数更新。每一步核对张量形状、类型、设备、有限值和取值范围。记录错误栈和第一个发生异常的算子，避免根据最后一行日志猜原因。读取器异常可先设 `num_workers=0`，同时检查路径、配对标识和样本顺序。批次无法堆叠时检查每张图的空间尺寸、通道数和目标形状，再决定裁块、填充或自定义整理。不要仅靠减少批量大小掩盖尺寸不一致。\n\n## 梯度缺失、无效与未更新\n\n当反传提示张量不需要梯度，检查损失是否由 `argmax`、阈值、`detach()`、`item()`、转 NumPy 或重新构造张量切断计算图。检查训练前向是否误进 `no_grad` 或推理模式，以及待训练参数是否被冻结。检查 `loss.grad_fn`，并比较反传后参数梯度及更新前后权重。若给同一训练图反传两次，第二次可能在中间状态释放后报错。优先确认是否应合并损失后反传一次，或重新执行前向。若提示某值被原地修改，查找计算图所需张量上的就地写入，并在最小复现中诊断。\n\n",
+      "source_links": [
+        "https://docs.pytorch.org/docs/2.15/notes/autograd.html",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.functional.interpolate.html",
+        "https://docs.pytorch.org/docs/2.15/data.html"
+      ]
+    },
+    {
+      "id": "dfe90ec54a7026c30824225a1cc3461312dbe06dbde0c2a9d9ee62506db30dd9",
+      "filename": "10_深度学习常见代码错误及故障排查.md",
+      "section_title": "梯度缺失、无效与未更新 / 典型案例一：标签能运行但语义错误",
+      "start_char": 403,
+      "end_char": 828,
+      "text": "优先确认是否应合并损失后反传一次，或重新执行前向。若提示某值被原地修改，查找计算图所需张量上的就地写入，并在最小复现中诊断。\n\n遇到非有限值，沿输入、logits、损失、梯度的顺序定位首次出现点。常见原因有除零、越界的对数、非法软标签或精度溢出。可检查梯度范数 $\\|g\\|_2=\\sqrt{\\sum_i g_i^2}$，在反传之后、更新之前记录，并区分 `None`、全零与非有限梯度。若梯度正常但无更新，检查学习率、优化器登记的参数以及更新调用顺序。\n\n## 典型案例一：标签能运行但语义错误\n\n交叉熵同时支持类别索引与概率目标。硬标签应没有类别轴并为整型。概率标签必须与 logits 同形、浮点、每类概率有效且类别轴和为一。发现损失下降很慢时，可对小批量检查每像素分布和有效性掩码。将未标注像素置为全零并直接交给默认平均会改变有效尺度，应显式按有效像素归约。再对照训练日志确认没有先对输入 logits 做 softmax 或先对分数取类别。",
+      "source_links": [
+        "https://docs.pytorch.org/docs/2.15/notes/autograd.html",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.functional.interpolate.html",
+        "https://docs.pytorch.org/docs/2.15/data.html"
+      ]
+    },
+    {
+      "id": "86052c8211b42a253077e316ddbad0b7472c4fa0ad71a4408ae74eb2a9483564",
+      "filename": "10_深度学习常见代码错误及故障排查.md",
+      "section_title": "典型案例一：标签能运行但语义错误 / 典型案例二：薄层指标异常",
+      "start_char": 748,
+      "end_char": 1053,
+      "text": "将未标注像素置为全零并直接交给默认平均会改变有效尺度，应显式按有效像素归约。再对照训练日志确认没有先对输入 logits 做 softmax 或先对分数取类别。\n\n## 典型案例二：薄层指标异常\n\n先从原图叠加开始逐级检查。用邻近类别之间的合成边界测试几何变换是否引入错误编号，再用不同位置的一像素细线测试下采样能否覆盖。即使最近邻输出都属于合法编号，也可能漏掉某一薄层。若刚读取标注就不存在该类，检查导出编码和标签映射。若网络连续分数中存在该层，但最终类别图缺失，比较阈值、类别竞争和连通域规则。保留最小输入与中间产物，修复后以同一输入重跑并手算指标。例中的细线用于定位错误，不能当作真实 OCT 实验结果。",
+      "source_links": [
+        "https://docs.pytorch.org/docs/2.15/notes/autograd.html",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html",
+        "https://docs.pytorch.org/docs/2.15/generated/torch.nn.functional.interpolate.html",
+        "https://docs.pytorch.org/docs/2.15/data.html"
+      ]
+    }
+  ]
+}

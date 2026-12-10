@@ -1,0 +1,501 @@
+{
+  "stage": "05-02",
+  "started_at": "2026-12-10T14:35:45+08:00",
+  "completed_at": "2026-12-10T14:35:56+08:00",
+  "model": "deepseek-flash",
+  "base_url": "https://api.deepseek.com",
+  "max_output_tokens": 2048,
+  "thinking": "disabled",
+  "sdk_max_retries": 0,
+  "max_tool_calls": 2,
+  "max_api_requests": 3,
+  "results": [
+    {
+      "number": 1,
+      "question": "我的分割实验TP=800、FP=100、FN=200，请计算Dice和IoU。",
+      "reply": {
+        "content": "**计算结果（本地工具执行）**\n\n| 指标 | 分子/分母 | 数值 |\n|---|---|---|\n| Dice | 2×TP / (2TP+FP+FN) = 1600/1900 | 0.8421 |\n| IoU | TP / (TP+FP+FN) = 800/1100 | 0.7273 |\n\n其中前景像素总数为 TP+FP+FN = 1100，一致满足 Dice = 2·IoU/(1+IoU)：0.7273 → 2×0.7273/1.7273 ≈ 0.8421 [S2]。\n\n**需要注意的适用条件**\n- 以上假设这是**单一二值前景**、像素级汇总的混淆计数（即微平均口径），且分母非零 [S2]。若你的 800/100/200 是逐病例求平均后的结果，则不能这样把计数直接相加，Dice–IoU 的换算关系在“先平均后合并”时一般不再成立 [S2]。\n- 这是像素级前景 Dice，等价于同口径的前景 F1；与训练中基于概率的 soft Dice 不是同一量 [S2]。\n- 召回率 = 800/1000 = 0.80，精确率 = 800/900 ≈ 0.889，提示漏检（FN=200）重于误报（FP=100）。单看聚合 Dice 会掩盖薄层或小结构完全漏检，建议补充逐类 Dice/IoU 和边界距离类指标 [S1][S3]。\n- 若采用多类评估，需注明背景是否参与、宏/微平均方式与空掩码规则 [S2]。\n\n如果 800/100/200 实际来自多个病例或多个类别的汇总方式（而非一次性像素计数），请提供每个病例或每个类别的 TP/FP/FN 以及聚合方式，我可以按对应口径重算。",
+        "model": "deepseek-flash",
+        "seconds": 4.920580999998492,
+        "input_tokens": 5477,
+        "output_tokens": 488,
+        "total_tokens": 5965,
+        "finish_reason": "stop"
+      },
+      "rag_enabled": true,
+      "retrieved_chunks": [
+        {
+          "id": "474a8a1113f2c81bc263a0b882f434afab111620d58ae181765f5e39b6c6f42f",
+          "filename": "08_Dice_IoU及分类评价指标.md",
+          "section_title": "区域重叠与聚合口径 / 分类评价与阈值 / 典型案例",
+          "start_char": 384,
+          "end_char": 883,
+          "text": "当预测和参考均为空，公式分母为零，可以约定跳过或记为一，但需要报告约定和样本数。一方非空且不重叠时得分为零，可另行报告假阳性病例数。\n\n## 分类评价与阈值\n\n精确率 $=TP/(TP+FP)$，召回率或敏感度 $=TP/(TP+FN)$，特异度 $=TN/(TN+FP)$，准确率 $=(TP+TN)/(TP+TN+FP+FN)$。精确率回答预测为阳性的样本有多少正确，召回率回答真实阳性中有多少被识别。分母为零时应公开处理策略。类别失衡时，准确率可能掩盖少数类漏检。结合阈值下的混淆矩阵与连续分数上的 ROC-AUC、平均精确率等指标，说明类别先验和分析单位。平均精确率对召回增量加权，不能默认等同于梯形积分计算的 PR 曲线面积。\n\n## 典型案例\n\n以下数字只用于手算验证。某张图的目标掩码包含十个前景像素，预测包含八个，共有六个像素重叠，则 Dice 为十二除以十八，IoU 为六除以十二。如果把完全缺失的小结构与大结构合成一个前景，大结构的高重叠可能掩盖薄层完全漏检。报告逐类 Dice 与 IoU，再按层补充绝对边界误差、厚度误差和有效区域覆盖。报告物理距离前核对轴向间距和原始坐标。",
+          "source_links": [
+            "https://scikit-learn.org/stable/modules/model_evaluation.html",
+            "https://arxiv.org/abs/1606.04797",
+            "https://arxiv.org/abs/1707.03237"
+          ],
+          "similarity": 0.32551194665285993
+        },
+        {
+          "id": "692d78521978b880c85d7eda76d427dde13ee5f5e96d4838e47c4ca073727efb",
+          "filename": "08_Dice_IoU及分类评价指标.md",
+          "section_title": "区域重叠与聚合口径",
+          "start_char": 0,
+          "end_char": 452,
+          "text": "## 区域重叠与聚合口径\n\n令预测前景为 $P$，参考前景为 $G$，定义 $\\mathrm{Dice}=2|P\\cap G|/(|P|+|G|)$，$\\mathrm{IoU}=|P\\cap G|/|P\\cup G|$。分母有效时，对同一组二值集合有 $\\mathrm{Dice}=2\\mathrm{IoU}/(1+\\mathrm{IoU})$。先跨病例或类别分别平均后，这个换算一般不再成立。像素级二分类的前景 Dice 与同一混淆计数定义下的前景 F1 等价。训练中基于概率的 soft Dice 则有不同输入和计算目的，应与离散评价明确区分。\n\n多类别指标应列出逐类表现和平均方式。宏平均将参与计算的类别等权，微平均先合并相应混淆计数，容易被像素多的类别主导。按病例计算后平均与将全部像素一次汇总也不同。报告要注明背景是否参加、空掩码怎样处理、未知区域是否排除。当预测和参考均为空，公式分母为零，可以约定跳过或记为一，但需要报告约定和样本数。一方非空且不重叠时得分为零，可另行报告假阳性病例数。\n\n",
+          "source_links": [
+            "https://scikit-learn.org/stable/modules/model_evaluation.html",
+            "https://arxiv.org/abs/1606.04797",
+            "https://arxiv.org/abs/1707.03237"
+          ],
+          "similarity": 0.1368288574585726
+        },
+        {
+          "id": "c8021d1308af166f17207837d1690b9b7411f73c8adcbd0f60e88fcc2779faf2",
+          "filename": "08_Dice_IoU及分类评价指标.md",
+          "section_title": "典型案例 / 区域重叠与边界距离",
+          "start_char": 824,
+          "end_char": 1177,
+          "text": "报告逐类 Dice 与 IoU，再按层补充绝对边界误差、厚度误差和有效区域覆盖。报告物理距离前核对轴向间距和原始坐标。\n\n分类评价时可构造一张小混淆矩阵，手算阳性和阴性病例数并对照脚本。选择阈值必须在验证集完成，异常病例分析应同时看漏检和误报。若同一患者贡献多张图，估计区间时宜以患者为重采样单位，避免把高度相关的图当作独立观察。最终结果应同时附上样本数、类别支持度、评价单位和空类规则，便于解释同一模型在不同数据上的差异。\n\n## 区域重叠与边界距离\n\n相同重叠得分可能来自不同的错误形态，例如整体轻微偏移与局部完全断裂。可补充边界平均距离或边界距离的高分位数，并注明是否双向计算、采用何种物理单位以及缺失边界如何计入。对于薄组织，应同时查看原分辨率叠加图和误差分布，避免少量极端病例在总体均值中被稀释。",
+          "source_links": [
+            "https://scikit-learn.org/stable/modules/model_evaluation.html",
+            "https://arxiv.org/abs/1606.04797",
+            "https://arxiv.org/abs/1707.03237"
+          ],
+          "similarity": 0.09366288131298299
+        }
+      ],
+      "context_sources": [
+        {
+          "label": "[S1]",
+          "chunk_id": "474a8a1113f2c81bc263a0b882f434afab111620d58ae181765f5e39b6c6f42f",
+          "filename": "08_Dice_IoU及分类评价指标.md",
+          "section_title": "区域重叠与聚合口径 / 分类评价与阈值 / 典型案例",
+          "text": "当预测和参考均为空，公式分母为零，可以约定跳过或记为一，但需要报告约定和样本数。一方非空且不重叠时得分为零，可另行报告假阳性病例数。\n\n## 分类评价与阈值\n\n精确率 $=TP/(TP+FP)$，召回率或敏感度 $=TP/(TP+FN)$，特异度 $=TN/(TN+FP)$，准确率 $=(TP+TN)/(TP+TN+FP+FN)$。精确率回答预测为阳性的样本有多少正确，召回率回答真实阳性中有多少被识别。分母为零时应公开处理策略。类别失衡时，准确率可能掩盖少数类漏检。结合阈值下的混淆矩阵与连续分数上的 ROC-AUC、平均精确率等指标，说明类别先验和分析单位。平均精确率对召回增量加权，不能默认等同于梯形积分计算的 PR 曲线面积。\n\n## 典型案例\n\n以下数字只用于手算验证。某张图的目标掩码包含十个前景像素，预测包含八个，共有六个像素重叠，则 Dice 为十二除以十八，IoU 为六除以十二。如果把完全缺失的小结构与大结构合成一个前景，大结构的高重叠可能掩盖薄层完全漏检。报告逐类 Dice 与 IoU，再按层补充绝对边界误差、厚度误差和有效区域覆盖。报告物理距离前核对轴向间距和原始坐标。",
+          "source_links": [
+            "https://scikit-learn.org/stable/modules/model_evaluation.html",
+            "https://arxiv.org/abs/1606.04797",
+            "https://arxiv.org/abs/1707.03237"
+          ],
+          "similarity": 0.32551194665285993
+        },
+        {
+          "label": "[S2]",
+          "chunk_id": "692d78521978b880c85d7eda76d427dde13ee5f5e96d4838e47c4ca073727efb",
+          "filename": "08_Dice_IoU及分类评价指标.md",
+          "section_title": "区域重叠与聚合口径",
+          "text": "## 区域重叠与聚合口径\n\n令预测前景为 $P$，参考前景为 $G$，定义 $\\mathrm{Dice}=2|P\\cap G|/(|P|+|G|)$，$\\mathrm{IoU}=|P\\cap G|/|P\\cup G|$。分母有效时，对同一组二值集合有 $\\mathrm{Dice}=2\\mathrm{IoU}/(1+\\mathrm{IoU})$。先跨病例或类别分别平均后，这个换算一般不再成立。像素级二分类的前景 Dice 与同一混淆计数定义下的前景 F1 等价。训练中基于概率的 soft Dice 则有不同输入和计算目的，应与离散评价明确区分。\n\n多类别指标应列出逐类表现和平均方式。宏平均将参与计算的类别等权，微平均先合并相应混淆计数，容易被像素多的类别主导。按病例计算后平均与将全部像素一次汇总也不同。报告要注明背景是否参加、空掩码怎样处理、未知区域是否排除。当预测和参考均为空，公式分母为零，可以约定跳过或记为一，但需要报告约定和样本数。一方非空且不重叠时得分为零，可另行报告假阳性病例数。\n\n",
+          "source_links": [
+            "https://scikit-learn.org/stable/modules/model_evaluation.html",
+            "https://arxiv.org/abs/1606.04797",
+            "https://arxiv.org/abs/1707.03237"
+          ],
+          "similarity": 0.1368288574585726
+        },
+        {
+          "label": "[S3]",
+          "chunk_id": "c8021d1308af166f17207837d1690b9b7411f73c8adcbd0f60e88fcc2779faf2",
+          "filename": "08_Dice_IoU及分类评价指标.md",
+          "section_title": "典型案例 / 区域重叠与边界距离",
+          "text": "报告逐类 Dice 与 IoU，再按层补充绝对边界误差、厚度误差和有效区域覆盖。报告物理距离前核对轴向间距和原始坐标。\n\n分类评价时可构造一张小混淆矩阵，手算阳性和阴性病例数并对照脚本。选择阈值必须在验证集完成，异常病例分析应同时看漏检和误报。若同一患者贡献多张图，估计区间时宜以患者为重采样单位，避免把高度相关的图当作独立观察。最终结果应同时附上样本数、类别支持度、评价单位和空类规则，便于解释同一模型在不同数据上的差异。\n\n## 区域重叠与边界距离\n\n相同重叠得分可能来自不同的错误形态，例如整体轻微偏移与局部完全断裂。可补充边界平均距离或边界距离的高分位数，并注明是否双向计算、采用何种物理单位以及缺失边界如何计入。对于薄组织，应同时查看原分辨率叠加图和误差分布，避免少量极端病例在总体均值中被稀释。",
+          "source_links": [
+            "https://scikit-learn.org/stable/modules/model_evaluation.html",
+            "https://arxiv.org/abs/1606.04797",
+            "https://arxiv.org/abs/1707.03237"
+          ],
+          "similarity": 0.09366288131298299
+        }
+      ],
+      "citations": [
+        {
+          "label": "[S2]",
+          "chunk_id": "692d78521978b880c85d7eda76d427dde13ee5f5e96d4838e47c4ca073727efb",
+          "filename": "08_Dice_IoU及分类评价指标.md",
+          "section_title": "区域重叠与聚合口径",
+          "text": "## 区域重叠与聚合口径\n\n令预测前景为 $P$，参考前景为 $G$，定义 $\\mathrm{Dice}=2|P\\cap G|/(|P|+|G|)$，$\\mathrm{IoU}=|P\\cap G|/|P\\cup G|$。分母有效时，对同一组二值集合有 $\\mathrm{Dice}=2\\mathrm{IoU}/(1+\\mathrm{IoU})$。先跨病例或类别分别平均后，这个换算一般不再成立。像素级二分类的前景 Dice 与同一混淆计数定义下的前景 F1 等价。训练中基于概率的 soft Dice 则有不同输入和计算目的，应与离散评价明确区分。\n\n多类别指标应列出逐类表现和平均方式。宏平均将参与计算的类别等权，微平均先合并相应混淆计数，容易被像素多的类别主导。按病例计算后平均与将全部像素一次汇总也不同。报告要注明背景是否参加、空掩码怎样处理、未知区域是否排除。当预测和参考均为空，公式分母为零，可以约定跳过或记为一，但需要报告约定和样本数。一方非空且不重叠时得分为零，可另行报告假阳性病例数。\n\n",
+          "source_links": [
+            "https://scikit-learn.org/stable/modules/model_evaluation.html",
+            "https://arxiv.org/abs/1606.04797",
+            "https://arxiv.org/abs/1707.03237"
+          ],
+          "similarity": 0.1368288574585726
+        },
+        {
+          "label": "[S1]",
+          "chunk_id": "474a8a1113f2c81bc263a0b882f434afab111620d58ae181765f5e39b6c6f42f",
+          "filename": "08_Dice_IoU及分类评价指标.md",
+          "section_title": "区域重叠与聚合口径 / 分类评价与阈值 / 典型案例",
+          "text": "当预测和参考均为空，公式分母为零，可以约定跳过或记为一，但需要报告约定和样本数。一方非空且不重叠时得分为零，可另行报告假阳性病例数。\n\n## 分类评价与阈值\n\n精确率 $=TP/(TP+FP)$，召回率或敏感度 $=TP/(TP+FN)$，特异度 $=TN/(TN+FP)$，准确率 $=(TP+TN)/(TP+TN+FP+FN)$。精确率回答预测为阳性的样本有多少正确，召回率回答真实阳性中有多少被识别。分母为零时应公开处理策略。类别失衡时，准确率可能掩盖少数类漏检。结合阈值下的混淆矩阵与连续分数上的 ROC-AUC、平均精确率等指标，说明类别先验和分析单位。平均精确率对召回增量加权，不能默认等同于梯形积分计算的 PR 曲线面积。\n\n## 典型案例\n\n以下数字只用于手算验证。某张图的目标掩码包含十个前景像素，预测包含八个，共有六个像素重叠，则 Dice 为十二除以十八，IoU 为六除以十二。如果把完全缺失的小结构与大结构合成一个前景，大结构的高重叠可能掩盖薄层完全漏检。报告逐类 Dice 与 IoU，再按层补充绝对边界误差、厚度误差和有效区域覆盖。报告物理距离前核对轴向间距和原始坐标。",
+          "source_links": [
+            "https://scikit-learn.org/stable/modules/model_evaluation.html",
+            "https://arxiv.org/abs/1606.04797",
+            "https://arxiv.org/abs/1707.03237"
+          ],
+          "similarity": 0.32551194665285993
+        },
+        {
+          "label": "[S3]",
+          "chunk_id": "c8021d1308af166f17207837d1690b9b7411f73c8adcbd0f60e88fcc2779faf2",
+          "filename": "08_Dice_IoU及分类评价指标.md",
+          "section_title": "典型案例 / 区域重叠与边界距离",
+          "text": "报告逐类 Dice 与 IoU，再按层补充绝对边界误差、厚度误差和有效区域覆盖。报告物理距离前核对轴向间距和原始坐标。\n\n分类评价时可构造一张小混淆矩阵，手算阳性和阴性病例数并对照脚本。选择阈值必须在验证集完成，异常病例分析应同时看漏检和误报。若同一患者贡献多张图，估计区间时宜以患者为重采样单位，避免把高度相关的图当作独立观察。最终结果应同时附上样本数、类别支持度、评价单位和空类规则，便于解释同一模型在不同数据上的差异。\n\n## 区域重叠与边界距离\n\n相同重叠得分可能来自不同的错误形态，例如整体轻微偏移与局部完全断裂。可补充边界平均距离或边界距离的高分位数，并注明是否双向计算、采用何种物理单位以及缺失边界如何计入。对于薄组织，应同时查看原分辨率叠加图和误差分布，避免少量极端病例在总体均值中被稀释。",
+          "source_links": [
+            "https://scikit-learn.org/stable/modules/model_evaluation.html",
+            "https://arxiv.org/abs/1606.04797",
+            "https://arxiv.org/abs/1707.03237"
+          ],
+          "similarity": 0.09366288131298299
+        }
+      ],
+      "invalid_citations": [],
+      "retrieval_seconds": 0.001653499999520136,
+      "raw_content": "**计算结果（本地工具执行）**\n\n| 指标 | 分子/分母 | 数值 |\n|---|---|---|\n| Dice | 2×TP / (2TP+FP+FN) = 1600/1900 | 0.8421 |\n| IoU | TP / (TP+FP+FN) = 800/1100 | 0.7273 |\n\n其中前景像素总数为 TP+FP+FN = 1100，一致满足 Dice = 2·IoU/(1+IoU)：0.7273 → 2×0.7273/1.7273 ≈ 0.8421 [S2]。\n\n**需要注意的适用条件**\n- 以上假设这是**单一二值前景**、像素级汇总的混淆计数（即微平均口径），且分母非零 [S2]。若你的 800/100/200 是逐病例求平均后的结果，则不能这样把计数直接相加，Dice–IoU 的换算关系在“先平均后合并”时一般不再成立 [S2]。\n- 这是像素级前景 Dice，等价于同口径的前景 F1；与训练中基于概率的 soft Dice 不是同一量 [S2]。\n- 召回率 = 800/1000 = 0.80，精确率 = 800/900 ≈ 0.889，提示漏检（FN=200）重于误报（FP=100）。单看聚合 Dice 会掩盖薄层或小结构完全漏检，建议补充逐类 Dice/IoU 和边界距离类指标 [S1][S3]。\n- 若采用多类评估，需注明背景是否参与、宏/微平均方式与空掩码规则 [S2]。\n\n如果 800/100/200 实际来自多个病例或多个类别的汇总方式（而非一次性像素计数），请提供每个病例或每个类别的 TP/FP/FN 以及聚合方式，我可以按对应口径重算。",
+      "tool_run": {
+        "reply": {
+          "content": "**计算结果（本地工具执行）**\n\n| 指标 | 分子/分母 | 数值 |\n|---|---|---|\n| Dice | 2×TP / (2TP+FP+FN) = 1600/1900 | 0.8421 |\n| IoU | TP / (TP+FP+FN) = 800/1100 | 0.7273 |\n\n其中前景像素总数为 TP+FP+FN = 1100，一致满足 Dice = 2·IoU/(1+IoU)：0.7273 → 2×0.7273/1.7273 ≈ 0.8421 [S2]。\n\n**需要注意的适用条件**\n- 以上假设这是**单一二值前景**、像素级汇总的混淆计数（即微平均口径），且分母非零 [S2]。若你的 800/100/200 是逐病例求平均后的结果，则不能这样把计数直接相加，Dice–IoU 的换算关系在“先平均后合并”时一般不再成立 [S2]。\n- 这是像素级前景 Dice，等价于同口径的前景 F1；与训练中基于概率的 soft Dice 不是同一量 [S2]。\n- 召回率 = 800/1000 = 0.80，精确率 = 800/900 ≈ 0.889，提示漏检（FN=200）重于误报（FP=100）。单看聚合 Dice 会掩盖薄层或小结构完全漏检，建议补充逐类 Dice/IoU 和边界距离类指标 [S1][S3]。\n- 若采用多类评估，需注明背景是否参与、宏/微平均方式与空掩码规则 [S2]。\n\n如果 800/100/200 实际来自多个病例或多个类别的汇总方式（而非一次性像素计数），请提供每个病例或每个类别的 TP/FP/FN 以及聚合方式，我可以按对应口径重算。",
+          "model": "deepseek-flash",
+          "seconds": 4.920580999998492,
+          "input_tokens": 5477,
+          "output_tokens": 488,
+          "total_tokens": 5965,
+          "finish_reason": "stop"
+        },
+        "status": "ok",
+        "executions": [
+          {
+            "call_id": "call_00_lOU2K2PALiAgagQX9ndq0305",
+            "name": "segmentation_metrics",
+            "arguments": {
+              "tp": 800,
+              "fp": 100,
+              "fn": 200
+            },
+            "status": "ok",
+            "executed": true,
+            "seconds": 0.0019468999998935033,
+            "result": {
+              "counts": {
+                "tp": 800,
+                "fp": 100,
+                "fn": 200
+              },
+              "metrics": {
+                "dice": {
+                  "numerator": 1600,
+                  "denominator": 1900,
+                  "value": 0.8421052631578947,
+                  "status": "ok",
+                  "reason": null
+                },
+                "iou": {
+                  "numerator": 800,
+                  "denominator": 1100,
+                  "value": 0.7272727272727273,
+                  "status": "ok",
+                  "reason": null
+                }
+              }
+            },
+            "error": null,
+            "raw_arguments": "{\"tp\": 800, \"fp\": 100, \"fn\": 200}"
+          }
+        ],
+        "api_rounds": [
+          {
+            "number": 1,
+            "tool_choice": "auto",
+            "status": "ok",
+            "seconds": 1.8925075000006473,
+            "model": "deepseek-flash",
+            "finish_reason": "tool_calls",
+            "input_tokens": 2617,
+            "output_tokens": 71,
+            "total_tokens": 2688,
+            "requested_tools": [
+              {
+                "id": "call_00_lOU2K2PALiAgagQX9ndq0305",
+                "function": {
+                  "arguments": "{\"tp\": 800, \"fp\": 100, \"fn\": 200}",
+                  "name": "segmentation_metrics"
+                },
+                "type": "function",
+                "index": 0
+              }
+            ],
+            "error": null
+          },
+          {
+            "number": 2,
+            "tool_choice": "auto",
+            "status": "ok",
+            "seconds": 3.028073499997845,
+            "model": "deepseek-flash",
+            "finish_reason": "stop",
+            "input_tokens": 2860,
+            "output_tokens": 417,
+            "total_tokens": 3277,
+            "requested_tools": [],
+            "error": null
+          }
+        ],
+        "raw_content": "**计算结果（本地工具执行）**\n\n| 指标 | 分子/分母 | 数值 |\n|---|---|---|\n| Dice | 2×TP / (2TP+FP+FN) = 1600/1900 | 0.8421 |\n| IoU | TP / (TP+FP+FN) = 800/1100 | 0.7273 |\n\n其中前景像素总数为 TP+FP+FN = 1100，一致满足 Dice = 2·IoU/(1+IoU)：0.7273 → 2×0.7273/1.7273 ≈ 0.8421 [S2]。\n\n**需要注意的适用条件**\n- 以上假设这是**单一二值前景**、像素级汇总的混淆计数（即微平均口径），且分母非零 [S2]。若你的 800/100/200 是逐病例求平均后的结果，则不能这样把计数直接相加，Dice–IoU 的换算关系在“先平均后合并”时一般不再成立 [S2]。\n- 这是像素级前景 Dice，等价于同口径的前景 F1；与训练中基于概率的 soft Dice 不是同一量 [S2]。\n- 召回率 = 800/1000 = 0.80，精确率 = 800/900 ≈ 0.889，提示漏检（FN=200）重于误报（FP=100）。单看聚合 Dice 会掩盖薄层或小结构完全漏检，建议补充逐类 Dice/IoU 和边界距离类指标 [S1][S3]。\n- 若采用多类评估，需注明背景是否参与、宏/微平均方式与空掩码规则 [S2]。\n\n如果 800/100/200 实际来自多个病例或多个类别的汇总方式（而非一次性像素计数），请提供每个病例或每个类别的 TP/FP/FN 以及聚合方式，我可以按对应口径重算。"
+      }
+    },
+    {
+      "number": 2,
+      "question": "分类模型输出为[4,4]，浮点概率标签形状为[3,5]，请检查是否匹配。",
+      "reply": {
+        "content": "**结论：不匹配。**\n\n工具执行的形状检查结果：`status: shape_mismatch`、`valid: false`（仅形状范围，不涉及张量取值）。\n\n- 按软标签交叉熵的约定，概率标签应与 logits 同形 [S2]；由 logits `[4,4]` 推得期望标签形状为 **`[4,4]`**（batch=4，类别=4，无空间维）。\n- 实际标签 `[3,5]` 出现两处不一致：\n  - `batch_mismatch`：期望 4，实际 3；\n  - `class_mismatch`：期望 4，实际 5。\n\n**需补充/核对的信息**\n- 确认 batch 维是否位于第 0 维（有些实现是 `[类别, batch]` 或带多余单维）。若标签真实含义是 batch=3、类别=5，则是 logits 一侧错，需核对模型最后线性层输出维是否为 5，以及当前批次样本数。\n- 若标签确实取自同一批次，则 batch 维必须一致，不能靠 reshape 强行拉齐——这会把样本与类别错位。\n- 概率标签格式还需自行校验：浮点、每项在 0–1、沿类别轴求和为 1，框架不做严格检查 [S2]；整数类别编号不能简单转浮点冒充概率标签 [S2]。建议同时确认标签不是被误留了额外维度（如 `[3,1,5]` 类情形），移除通道轴时只移除已知长度为 1 的轴，避免 `squeeze()` 连带删掉 batch 维 [S3]。\n\n**排查建议**：先打印一个 batch 的 `logits.shape`、`labels.shape`、`labels.dtype` 及 `labels.sum(dim=-1)`，确认类别轴与归一化方向后再调整数据流程；同时按教学示例的做法，逐样本核对图像与标签是否同源、类别顺序一致 [S1]。",
+        "model": "deepseek-flash",
+        "seconds": 5.490116499997384,
+        "input_tokens": 5514,
+        "output_tokens": 543,
+        "total_tokens": 6057,
+        "finish_reason": "stop"
+      },
+      "rag_enabled": true,
+      "retrieved_chunks": [
+        {
+          "id": "03a8147472cf18416beba071621105cbaa669e62759f3d2c6d91916b18606c49",
+          "filename": "01_医学图像分类与分割基础.md",
+          "section_title": "划分与评价 / 典型案例",
+          "start_char": 741,
+          "end_char": 1134,
+          "text": "$V=n\\Delta x\\Delta y\\Delta z$，其中 $n$ 为前景体素数。仅比较像素数会把重采样造成的变化误认为解剖变化。\n\n## 典型案例\n\n教学示例中，一个病例包含多张二维切片，任务同时要求判断是否存在目标并描出目标区域。先区分病例级标签和切片级掩码。未标注的切片不自动当作全背景，有明确空掩码的切片可作为阴性监督。若分类模型按切片预测，应在验证集选择病例级聚合规则，例如对切片分数取最大值，并评估噪声切片对假阳性的影响。分割模型另外比较小目标与大目标、边界附近与内部区域，并保存原图叠加结果。若只做病例级预测，报告中也应避免把高分归因到未经验证的具体像素。\n\n首次核对数据时可抽取阳性、明确阴性、缺少标注和图像质量较差的样本，逐张复核图像与掩码是否同一空间、病人身份是否匹配、类别顺序是否一致。将最终划分清单、标签版本和预处理参数随实验归档，便于定位性能变化的来源。",
+          "source_links": [
+            "https://arxiv.org/abs/1505.04597",
+            "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html",
+            "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupKFold.html"
+          ],
+          "similarity": 0.09357159987521538
+        },
+        {
+          "id": "feb72ac414ce0ac4b1bfd8df11069a4b8d55abd5919ee44952d9b503337846a6",
+          "filename": "06_损失函数与梯度计算.md",
+          "section_title": "交叉熵与概率标签",
+          "start_char": 0,
+          "end_char": 499,
+          "text": "## 交叉熵与概率标签\n\n互斥类别的交叉熵可写成 $L=-\\sum_c q_c\\log p_c$，其中 $p$ 是 logits 的 softmax，$q$ 为目标分布。PyTorch 的 `CrossEntropyLoss` 接受两类目标。硬标签为不含类别轴的 `torch.long` 索引张量。软标签为与 logits 同形的浮点张量，每项位于零到一且沿类别轴求和为一。框架不会严格检查概率约束，开发者需要自行验证。掩码中的整数类别编号不能通过简单转成浮点来充当概率标签。对于软标签的无效位置，可使用逐位置损失和显式有效性掩码。内置 `ignore_index` 只适用于类别索引。\n\n二分类或多标签可用 `BCEWithLogitsLoss`。该函数接收未经过 sigmoid 的 logits，并在内部结合 sigmoid 和二元交叉熵以提高数值稳定性。目标同形、浮点并在零到一之间，多标签各通道不要求总和为一。分割可加入 soft Dice，常用一种形式为 $1-(2\\sum_i p_i y_i+\\epsilon)/(\\sum_i p_i+\\sum_i y_i+\\epsilon)$。",
+          "source_links": [
+            "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html",
+            "https://docs.pytorch.org/docs/2.15/generated/torch.nn.BCEWithLogitsLoss.html",
+            "https://docs.pytorch.org/docs/2.15/notes/autograd.html",
+            "https://arxiv.org/abs/1707.03237"
+          ],
+          "similarity": 0.08570965475789197
+        },
+        {
+          "id": "88f6abdd173493fb43e272a4b8b6eb30e2b25bf98efb99ccfa10dedadc38c5e3",
+          "filename": "03_PyTorch张量与数据加载.md",
+          "section_title": "数据集、批处理与 Windows / 典型案例",
+          "start_char": 683,
+          "end_char": 1005,
+          "text": "多进程启动依赖可序列化的定义，把数据集和自定义整理函数定义在模块顶层，并用主入口保护构建和运行代码。固定种子时还应处理工作进程内用到的随机库。仅设置一个随机种子不能保证跨设备、跨版本获得逐位相同结果。\n\n## 典型案例\n\n教学示例中，灰度训练样本为 `[1,256,384]`，硬掩码为 `[256,384]`。批量大小四时，模型输入应为 `[4,1,256,384]`，目标为 `[4,256,384]`，类别轴由模型输出提供。若误将掩码保留为 `[4,1,256,384]`，应只移除已知长度为一的通道轴。裸用 `squeeze()` 会在最后一个批次仅有一张图时连批次维一起删除。\n\n先逐个检查少量样本，再验证一个完整批次及最后一个批次。",
+          "source_links": [
+            "https://docs.pytorch.org/docs/2.15/data.html",
+            "https://docs.pytorch.org/tutorials/beginner/basics/data_tutorial.html",
+            "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html"
+          ],
+          "similarity": 0.08083004579046
+        }
+      ],
+      "context_sources": [
+        {
+          "label": "[S1]",
+          "chunk_id": "03a8147472cf18416beba071621105cbaa669e62759f3d2c6d91916b18606c49",
+          "filename": "01_医学图像分类与分割基础.md",
+          "section_title": "划分与评价 / 典型案例",
+          "text": "$V=n\\Delta x\\Delta y\\Delta z$，其中 $n$ 为前景体素数。仅比较像素数会把重采样造成的变化误认为解剖变化。\n\n## 典型案例\n\n教学示例中，一个病例包含多张二维切片，任务同时要求判断是否存在目标并描出目标区域。先区分病例级标签和切片级掩码。未标注的切片不自动当作全背景，有明确空掩码的切片可作为阴性监督。若分类模型按切片预测，应在验证集选择病例级聚合规则，例如对切片分数取最大值，并评估噪声切片对假阳性的影响。分割模型另外比较小目标与大目标、边界附近与内部区域，并保存原图叠加结果。若只做病例级预测，报告中也应避免把高分归因到未经验证的具体像素。\n\n首次核对数据时可抽取阳性、明确阴性、缺少标注和图像质量较差的样本，逐张复核图像与掩码是否同一空间、病人身份是否匹配、类别顺序是否一致。将最终划分清单、标签版本和预处理参数随实验归档，便于定位性能变化的来源。",
+          "source_links": [
+            "https://arxiv.org/abs/1505.04597",
+            "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html",
+            "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupKFold.html"
+          ],
+          "similarity": 0.09357159987521538
+        },
+        {
+          "label": "[S2]",
+          "chunk_id": "feb72ac414ce0ac4b1bfd8df11069a4b8d55abd5919ee44952d9b503337846a6",
+          "filename": "06_损失函数与梯度计算.md",
+          "section_title": "交叉熵与概率标签",
+          "text": "## 交叉熵与概率标签\n\n互斥类别的交叉熵可写成 $L=-\\sum_c q_c\\log p_c$，其中 $p$ 是 logits 的 softmax，$q$ 为目标分布。PyTorch 的 `CrossEntropyLoss` 接受两类目标。硬标签为不含类别轴的 `torch.long` 索引张量。软标签为与 logits 同形的浮点张量，每项位于零到一且沿类别轴求和为一。框架不会严格检查概率约束，开发者需要自行验证。掩码中的整数类别编号不能通过简单转成浮点来充当概率标签。对于软标签的无效位置，可使用逐位置损失和显式有效性掩码。内置 `ignore_index` 只适用于类别索引。\n\n二分类或多标签可用 `BCEWithLogitsLoss`。该函数接收未经过 sigmoid 的 logits，并在内部结合 sigmoid 和二元交叉熵以提高数值稳定性。目标同形、浮点并在零到一之间，多标签各通道不要求总和为一。分割可加入 soft Dice，常用一种形式为 $1-(2\\sum_i p_i y_i+\\epsilon)/(\\sum_i p_i+\\sum_i y_i+\\epsilon)$。",
+          "source_links": [
+            "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html",
+            "https://docs.pytorch.org/docs/2.15/generated/torch.nn.BCEWithLogitsLoss.html",
+            "https://docs.pytorch.org/docs/2.15/notes/autograd.html",
+            "https://arxiv.org/abs/1707.03237"
+          ],
+          "similarity": 0.08570965475789197
+        },
+        {
+          "label": "[S3]",
+          "chunk_id": "88f6abdd173493fb43e272a4b8b6eb30e2b25bf98efb99ccfa10dedadc38c5e3",
+          "filename": "03_PyTorch张量与数据加载.md",
+          "section_title": "数据集、批处理与 Windows / 典型案例",
+          "text": "多进程启动依赖可序列化的定义，把数据集和自定义整理函数定义在模块顶层，并用主入口保护构建和运行代码。固定种子时还应处理工作进程内用到的随机库。仅设置一个随机种子不能保证跨设备、跨版本获得逐位相同结果。\n\n## 典型案例\n\n教学示例中，灰度训练样本为 `[1,256,384]`，硬掩码为 `[256,384]`。批量大小四时，模型输入应为 `[4,1,256,384]`，目标为 `[4,256,384]`，类别轴由模型输出提供。若误将掩码保留为 `[4,1,256,384]`，应只移除已知长度为一的通道轴。裸用 `squeeze()` 会在最后一个批次仅有一张图时连批次维一起删除。\n\n先逐个检查少量样本，再验证一个完整批次及最后一个批次。",
+          "source_links": [
+            "https://docs.pytorch.org/docs/2.15/data.html",
+            "https://docs.pytorch.org/tutorials/beginner/basics/data_tutorial.html",
+            "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html"
+          ],
+          "similarity": 0.08083004579046
+        }
+      ],
+      "citations": [
+        {
+          "label": "[S2]",
+          "chunk_id": "feb72ac414ce0ac4b1bfd8df11069a4b8d55abd5919ee44952d9b503337846a6",
+          "filename": "06_损失函数与梯度计算.md",
+          "section_title": "交叉熵与概率标签",
+          "text": "## 交叉熵与概率标签\n\n互斥类别的交叉熵可写成 $L=-\\sum_c q_c\\log p_c$，其中 $p$ 是 logits 的 softmax，$q$ 为目标分布。PyTorch 的 `CrossEntropyLoss` 接受两类目标。硬标签为不含类别轴的 `torch.long` 索引张量。软标签为与 logits 同形的浮点张量，每项位于零到一且沿类别轴求和为一。框架不会严格检查概率约束，开发者需要自行验证。掩码中的整数类别编号不能通过简单转成浮点来充当概率标签。对于软标签的无效位置，可使用逐位置损失和显式有效性掩码。内置 `ignore_index` 只适用于类别索引。\n\n二分类或多标签可用 `BCEWithLogitsLoss`。该函数接收未经过 sigmoid 的 logits，并在内部结合 sigmoid 和二元交叉熵以提高数值稳定性。目标同形、浮点并在零到一之间，多标签各通道不要求总和为一。分割可加入 soft Dice，常用一种形式为 $1-(2\\sum_i p_i y_i+\\epsilon)/(\\sum_i p_i+\\sum_i y_i+\\epsilon)$。",
+          "source_links": [
+            "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html",
+            "https://docs.pytorch.org/docs/2.15/generated/torch.nn.BCEWithLogitsLoss.html",
+            "https://docs.pytorch.org/docs/2.15/notes/autograd.html",
+            "https://arxiv.org/abs/1707.03237"
+          ],
+          "similarity": 0.08570965475789197
+        },
+        {
+          "label": "[S3]",
+          "chunk_id": "88f6abdd173493fb43e272a4b8b6eb30e2b25bf98efb99ccfa10dedadc38c5e3",
+          "filename": "03_PyTorch张量与数据加载.md",
+          "section_title": "数据集、批处理与 Windows / 典型案例",
+          "text": "多进程启动依赖可序列化的定义，把数据集和自定义整理函数定义在模块顶层，并用主入口保护构建和运行代码。固定种子时还应处理工作进程内用到的随机库。仅设置一个随机种子不能保证跨设备、跨版本获得逐位相同结果。\n\n## 典型案例\n\n教学示例中，灰度训练样本为 `[1,256,384]`，硬掩码为 `[256,384]`。批量大小四时，模型输入应为 `[4,1,256,384]`，目标为 `[4,256,384]`，类别轴由模型输出提供。若误将掩码保留为 `[4,1,256,384]`，应只移除已知长度为一的通道轴。裸用 `squeeze()` 会在最后一个批次仅有一张图时连批次维一起删除。\n\n先逐个检查少量样本，再验证一个完整批次及最后一个批次。",
+          "source_links": [
+            "https://docs.pytorch.org/docs/2.15/data.html",
+            "https://docs.pytorch.org/tutorials/beginner/basics/data_tutorial.html",
+            "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html"
+          ],
+          "similarity": 0.08083004579046
+        },
+        {
+          "label": "[S1]",
+          "chunk_id": "03a8147472cf18416beba071621105cbaa669e62759f3d2c6d91916b18606c49",
+          "filename": "01_医学图像分类与分割基础.md",
+          "section_title": "划分与评价 / 典型案例",
+          "text": "$V=n\\Delta x\\Delta y\\Delta z$，其中 $n$ 为前景体素数。仅比较像素数会把重采样造成的变化误认为解剖变化。\n\n## 典型案例\n\n教学示例中，一个病例包含多张二维切片，任务同时要求判断是否存在目标并描出目标区域。先区分病例级标签和切片级掩码。未标注的切片不自动当作全背景，有明确空掩码的切片可作为阴性监督。若分类模型按切片预测，应在验证集选择病例级聚合规则，例如对切片分数取最大值，并评估噪声切片对假阳性的影响。分割模型另外比较小目标与大目标、边界附近与内部区域，并保存原图叠加结果。若只做病例级预测，报告中也应避免把高分归因到未经验证的具体像素。\n\n首次核对数据时可抽取阳性、明确阴性、缺少标注和图像质量较差的样本，逐张复核图像与掩码是否同一空间、病人身份是否匹配、类别顺序是否一致。将最终划分清单、标签版本和预处理参数随实验归档，便于定位性能变化的来源。",
+          "source_links": [
+            "https://arxiv.org/abs/1505.04597",
+            "https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html",
+            "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupKFold.html"
+          ],
+          "similarity": 0.09357159987521538
+        }
+      ],
+      "invalid_citations": [],
+      "retrieval_seconds": 0.0035719000006793067,
+      "raw_content": "**结论：不匹配。**\n\n工具执行的形状检查结果：`status: shape_mismatch`、`valid: false`（仅形状范围，不涉及张量取值）。\n\n- 按软标签交叉熵的约定，概率标签应与 logits 同形 [S2]；由 logits `[4,4]` 推得期望标签形状为 **`[4,4]`**（batch=4，类别=4，无空间维）。\n- 实际标签 `[3,5]` 出现两处不一致：\n  - `batch_mismatch`：期望 4，实际 3；\n  - `class_mismatch`：期望 4，实际 5。\n\n**需补充/核对的信息**\n- 确认 batch 维是否位于第 0 维（有些实现是 `[类别, batch]` 或带多余单维）。若标签真实含义是 batch=3、类别=5，则是 logits 一侧错，需核对模型最后线性层输出维是否为 5，以及当前批次样本数。\n- 若标签确实取自同一批次，则 batch 维必须一致，不能靠 reshape 强行拉齐——这会把样本与类别错位。\n- 概率标签格式还需自行校验：浮点、每项在 0–1、沿类别轴求和为 1，框架不做严格检查 [S2]；整数类别编号不能简单转浮点冒充概率标签 [S2]。建议同时确认标签不是被误留了额外维度（如 `[3,1,5]` 类情形），移除通道轴时只移除已知长度为 1 的轴，避免 `squeeze()` 连带删掉 batch 维 [S3]。\n\n**排查建议**：先打印一个 batch 的 `logits.shape`、`labels.shape`、`labels.dtype` 及 `labels.sum(dim=-1)`，确认类别轴与归一化方向后再调整数据流程；同时按教学示例的做法，逐样本核对图像与标签是否同源、类别顺序一致 [S1]。",
+      "tool_run": {
+        "reply": {
+          "content": "**结论：不匹配。**\n\n工具执行的形状检查结果：`status: shape_mismatch`、`valid: false`（仅形状范围，不涉及张量取值）。\n\n- 按软标签交叉熵的约定，概率标签应与 logits 同形 [S2]；由 logits `[4,4]` 推得期望标签形状为 **`[4,4]`**（batch=4，类别=4，无空间维）。\n- 实际标签 `[3,5]` 出现两处不一致：\n  - `batch_mismatch`：期望 4，实际 3；\n  - `class_mismatch`：期望 4，实际 5。\n\n**需补充/核对的信息**\n- 确认 batch 维是否位于第 0 维（有些实现是 `[类别, batch]` 或带多余单维）。若标签真实含义是 batch=3、类别=5，则是 logits 一侧错，需核对模型最后线性层输出维是否为 5，以及当前批次样本数。\n- 若标签确实取自同一批次，则 batch 维必须一致，不能靠 reshape 强行拉齐——这会把样本与类别错位。\n- 概率标签格式还需自行校验：浮点、每项在 0–1、沿类别轴求和为 1，框架不做严格检查 [S2]；整数类别编号不能简单转浮点冒充概率标签 [S2]。建议同时确认标签不是被误留了额外维度（如 `[3,1,5]` 类情形），移除通道轴时只移除已知长度为 1 的轴，避免 `squeeze()` 连带删掉 batch 维 [S3]。\n\n**排查建议**：先打印一个 batch 的 `logits.shape`、`labels.shape`、`labels.dtype` 及 `labels.sum(dim=-1)`，确认类别轴与归一化方向后再调整数据流程；同时按教学示例的做法，逐样本核对图像与标签是否同源、类别顺序一致 [S1]。",
+          "model": "deepseek-flash",
+          "seconds": 5.490116499997384,
+          "input_tokens": 5514,
+          "output_tokens": 543,
+          "total_tokens": 6057,
+          "finish_reason": "stop"
+        },
+        "status": "ok",
+        "executions": [
+          {
+            "call_id": "call_00_t5FByTsb6cOgFdJrNrqF3378",
+            "name": "check_tensor_shapes",
+            "arguments": {
+              "logits_shape": [
+                4,
+                4
+              ],
+              "labels_shape": [
+                3,
+                5
+              ],
+              "task": "classification",
+              "label_format": "probabilities"
+            },
+            "status": "ok",
+            "executed": true,
+            "seconds": 0.0007010999979684129,
+            "result": {
+              "status": "shape_mismatch",
+              "valid": false,
+              "scope": "shape_only",
+              "task": "classification",
+              "label_format": "probabilities",
+              "logits_shape": [
+                4,
+                4
+              ],
+              "labels_shape": [
+                3,
+                5
+              ],
+              "expected_labels_shape": [
+                4,
+                4
+              ],
+              "batch_size": 4,
+              "num_classes": 4,
+              "spatial_shape": [],
+              "issues": [
+                {
+                  "code": "batch_mismatch",
+                  "expected": 4,
+                  "actual": 3
+                },
+                {
+                  "code": "class_mismatch",
+                  "expected": 4,
+                  "actual": 5
+                }
+              ]
+            },
+            "error": null,
+            "raw_arguments": "{\"logits_shape\": [4, 4], \"labels_shape\": [3, 5], \"task\": \"classification\", \"label_format\": \"probabilities\"}"
+          }
+        ],
+        "api_rounds": [
+          {
+            "number": 1,
+            "tool_choice": "auto",
+            "status": "ok",
+            "seconds": 1.485538799999631,
+            "model": "deepseek-flash",
+            "finish_reason": "tool_calls",
+            "input_tokens": 2606,
+            "output_tokens": 103,
+            "total_tokens": 2709,
+            "requested_tools": [
+              {
+                "id": "call_00_t5FByTsb6cOgFdJrNrqF3378",
+                "function": {
+                  "arguments": "{\"logits_shape\": [4, 4], \"labels_shape\": [3, 5], \"task\": \"classification\", \"label_format\": \"probabilities\"}",
+                  "name": "check_tensor_shapes"
+                },
+                "type": "function",
+                "index": 0
+              }
+            ],
+            "error": null
+          },
+          {
+            "number": 2,
+            "tool_choice": "auto",
+            "status": "ok",
+            "seconds": 4.004577699997753,
+            "model": "deepseek-flash",
+            "finish_reason": "stop",
+            "input_tokens": 2908,
+            "output_tokens": 440,
+            "total_tokens": 3348,
+            "requested_tools": [],
+            "error": null
+          }
+        ],
+        "raw_content": "**结论：不匹配。**\n\n工具执行的形状检查结果：`status: shape_mismatch`、`valid: false`（仅形状范围，不涉及张量取值）。\n\n- 按软标签交叉熵的约定，概率标签应与 logits 同形 [S2]；由 logits `[4,4]` 推得期望标签形状为 **`[4,4]`**（batch=4，类别=4，无空间维）。\n- 实际标签 `[3,5]` 出现两处不一致：\n  - `batch_mismatch`：期望 4，实际 3；\n  - `class_mismatch`：期望 4，实际 5。\n\n**需补充/核对的信息**\n- 确认 batch 维是否位于第 0 维（有些实现是 `[类别, batch]` 或带多余单维）。若标签真实含义是 batch=3、类别=5，则是 logits 一侧错，需核对模型最后线性层输出维是否为 5，以及当前批次样本数。\n- 若标签确实取自同一批次，则 batch 维必须一致，不能靠 reshape 强行拉齐——这会把样本与类别错位。\n- 概率标签格式还需自行校验：浮点、每项在 0–1、沿类别轴求和为 1，框架不做严格检查 [S2]；整数类别编号不能简单转浮点冒充概率标签 [S2]。建议同时确认标签不是被误留了额外维度（如 `[3,1,5]` 类情形），移除通道轴时只移除已知长度为 1 的轴，避免 `squeeze()` 连带删掉 batch 维 [S3]。\n\n**排查建议**：先打印一个 batch 的 `logits.shape`、`labels.shape`、`labels.dtype` 及 `labels.sum(dim=-1)`，确认类别轴与归一化方向后再调整数据流程；同时按教学示例的做法，逐样本核对图像与标签是否同源、类别顺序一致 [S1]。"
+      }
+    }
+  ]
+}
